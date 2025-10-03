@@ -413,7 +413,7 @@ export default function HistoryScreen() {
       >
         {snackbarMessage}
       </Snackbar>
-    </SafeAreaProvider>
+    </SafeAreaView>
   );
 }
 
