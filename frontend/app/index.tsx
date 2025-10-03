@@ -1,6 +1,5 @@
-import React from 'react';
-import RootLayout from './_layout';
+import { Redirect } from 'expo-router';
 
-export default function App() {
-  return <RootLayout />;
+export default function Index() {
+  return <Redirect href="/(tabs)/calculator" />;
 }
