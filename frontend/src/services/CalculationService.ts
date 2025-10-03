@@ -34,7 +34,8 @@ export class CalculationService {
       throw new Error('All values must be positive numbers');
     }
     
-    const totalInterest = (principal * rate * timePeriodYears) / 100;
+    // Fixed calculation - round to nearest integer to avoid floating point precision issues
+    const totalInterest = Math.round((principal * rate * timePeriodYears) / 100);
     const totalAmount = principal + totalInterest;
 
     return {
@@ -60,7 +61,7 @@ export class CalculationService {
     }
 
     const r = rate / 100; // Convert percentage to decimal
-    const totalAmount = principal * Math.pow(1 + r / compoundingFrequency, compoundingFrequency * timePeriodYears);
+    const totalAmount = Math.round(principal * Math.pow(1 + r / compoundingFrequency, compoundingFrequency * timePeriodYears));
     const totalInterest = totalAmount - principal;
 
     return {

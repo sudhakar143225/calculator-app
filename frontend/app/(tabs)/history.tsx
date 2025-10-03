@@ -83,8 +83,6 @@ export default function HistoryScreen() {
           ${calc.rate} 
           ${calc.totalInterest}
           ${calc.totalAmount}
-          ${CalculationService.formatDate(calc.givenDate)}
-          ${CalculationService.formatDate(calc.returnDate)}
           ${CalculationService.formatDate(calc.timestamp)}
         `.toLowerCase();
         return searchableText.includes(query);
@@ -142,14 +140,6 @@ export default function HistoryScreen() {
     setSnackbarVisible(true);
   };
 
-  const calculateTotalStats = () => {
-    const totalPrincipal = filteredCalculations.reduce((sum, calc) => sum + calc.principal, 0);
-    const totalInterest = filteredCalculations.reduce((sum, calc) => sum + calc.totalInterest, 0);
-    const totalAmount = filteredCalculations.reduce((sum, calc) => sum + calc.totalAmount, 0);
-    
-    return { totalPrincipal, totalInterest, totalAmount };
-  };
-
   const renderCalculationCard = (calc: Calculation) => {
     const growthPercentage = CalculationService.calculateGrowthPercentage(calc.principal, calc.totalAmount);
     const isSimple = calc.type === 'simple';
@@ -165,7 +155,7 @@ export default function HistoryScreen() {
           <View style={styles.cardHeaderContent}>
             <View style={styles.cardTitleSection}>
               <Text variant="titleMedium" style={styles.cardHeaderTitle}>
-                {isSimple ? '📊 Simple Interest' : '📈 Compound Interest'}
+                {isSimple ? '📈 Simple Interest' : '🚀 Compound Interest'}
               </Text>
               <Text variant="bodySmall" style={styles.cardHeaderDate}>
                 {CalculationService.formatDate(calc.timestamp)}
@@ -182,23 +172,17 @@ export default function HistoryScreen() {
         </LinearGradient>
 
         <Card.Content style={styles.cardContent}>
-          {/* Investment Period */}
-          <Surface style={[styles.periodSection, { backgroundColor: theme.colors.secondaryContainer }]} elevation={1}>
-            <Text variant="bodyMedium" style={[styles.periodLabel, { color: theme.colors.onSecondaryContainer }]}>
-              📅 Investment Period
-            </Text>
-            <Text variant="bodySmall" style={[styles.periodDates, { color: theme.colors.onSecondaryContainer }]}>
-              {CalculationService.formatDate(calc.givenDate)} → {CalculationService.formatDate(calc.returnDate)}
-            </Text>
-            <Text variant="bodySmall" style={[styles.periodDuration, { color: theme.colors.onSecondaryContainer }]}>
-              {calc.timePeriodYears.toFixed(2)} years • {calc.rate}% per annum
+          {/* Investment Details */}
+          <Surface style={[styles.detailsSection, { backgroundColor: theme.colors.secondaryContainer }]} elevation={1}>
+            <Text variant="bodyMedium" style={[styles.detailsLabel, { color: theme.colors.onSecondaryContainer }]}>
+              💰 ₹{calc.principal.toLocaleString('en-IN')} @ {calc.rate}% for {calc.timePeriodYears.toFixed(2)} years
             </Text>
           </Surface>
 
           {/* Results Grid */}
           <View style={styles.resultsGrid}>
             <View style={styles.resultItem}>
-              <Text variant="bodySmall" style={styles.resultLabel}>💰 Principal</Text>
+              <Text variant="bodySmall" style={styles.resultLabel}>💵 Principal</Text>
               <Text variant="bodyMedium" style={[styles.resultValue, { color: theme.colors.onSurface }]}>
                 {CalculationService.formatINR(calc.principal)}
               </Text>
@@ -253,49 +237,6 @@ export default function HistoryScreen() {
     </View>
   );
 
-  const renderStatsCard = () => {
-    const stats = calculateTotalStats();
-    
-    if (filteredCalculations.length === 0) return null;
-    
-    return (
-      <Card style={styles.statsCard} elevation={6}>
-        <LinearGradient
-          colors={['#11998e', '#38ef7d']}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.statsGradient}
-        >
-          <Card.Content>
-            <Text variant="titleMedium" style={styles.statsTitle}>
-              📊 Portfolio Overview
-            </Text>
-            <View style={styles.statsGrid}>
-              <View style={styles.statItem}>
-                <Text variant="bodySmall" style={styles.statLabel}>Total Invested</Text>
-                <Text variant="titleMedium" style={styles.statValue}>
-                  {CalculationService.formatINR(stats.totalPrincipal)}
-                </Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text variant="bodySmall" style={styles.statLabel}>Total Returns</Text>
-                <Text variant="titleMedium" style={styles.statValue}>
-                  {CalculationService.formatINR(stats.totalInterest)}
-                </Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text variant="bodySmall" style={styles.statLabel}>Portfolio Value</Text>
-                <Text variant="titleLarge" style={[styles.statValue, styles.portfolioValue]}>
-                  {CalculationService.formatINR(stats.totalAmount)}
-                </Text>
-              </View>
-            </View>
-          </Card.Content>
-        </LinearGradient>
-      </Card>
-    );
-  };
-
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <LinearGradient
@@ -321,7 +262,7 @@ export default function HistoryScreen() {
           style={styles.searchBar}
         />
 
-        {/* Filter Chips */}
+        {/* Filter Chips - Remove counting */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -333,7 +274,7 @@ export default function HistoryScreen() {
             style={styles.filterChip}
             icon="calculator"
           >
-            All ({calculations.length})
+            All
           </Chip>
           <Chip
             selected={selectedFilter === 'simple'}
@@ -341,7 +282,7 @@ export default function HistoryScreen() {
             style={styles.filterChip}
             icon="chart-line"
           >
-            Simple ({calculations.filter(c => c.type === 'simple').length})
+            Simple
           </Chip>
           <Chip
             selected={selectedFilter === 'compound'}
@@ -349,12 +290,9 @@ export default function HistoryScreen() {
             style={styles.filterChip}
             icon="trending-up"
           >
-            Compound ({calculations.filter(c => c.type === 'compound').length})
+            Compound
           </Chip>
         </ScrollView>
-
-        {/* Stats Card */}
-        {renderStatsCard()}
 
         {/* Calculations List */}
         <ScrollView
@@ -452,41 +390,6 @@ const styles = StyleSheet.create({
   filterChip: {
     marginRight: 8,
   },
-  statsCard: {
-    marginBottom: 16,
-    borderRadius: 16,
-    overflow: 'hidden',
-  },
-  statsGradient: {
-    borderRadius: 16,
-  },
-  statsTitle: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  statItem: {
-    flex: 1,
-    alignItems: 'center',
-  },
-  statLabel: {
-    color: '#FFFFFF',
-    opacity: 0.9,
-    marginBottom: 4,
-  },
-  statValue: {
-    color: '#FFFFFF',
-    fontWeight: 'bold',
-    textAlign: 'center',
-  },
-  portfolioValue: {
-    fontSize: 18,
-  },
   scrollView: {
     flex: 1,
   },
@@ -523,21 +426,14 @@ const styles = StyleSheet.create({
   cardContent: {
     padding: 16,
   },
-  periodSection: {
+  detailsSection: {
     padding: 12,
     borderRadius: 8,
     marginBottom: 12,
     alignItems: 'center',
   },
-  periodLabel: {
+  detailsLabel: {
     fontWeight: '600',
-    marginBottom: 4,
-  },
-  periodDates: {
-    marginBottom: 2,
-  },
-  periodDuration: {
-    fontStyle: 'italic',
   },
   resultsGrid: {
     flexDirection: 'row',

@@ -15,17 +15,15 @@ import {
   Button,
   Text,
   Surface,
-  Card,
 } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 
 import { InputField } from '../../src/components/InputField';
-import { DatePicker } from '../../src/components/DatePicker';
-import { EnhancedResultCard } from '../../src/components/EnhancedResultCard';
+import { SimplifiedResultCard } from '../../src/components/SimplifiedResultCard';
 import { CalculationService } from '../../src/services/CalculationService';
 import { StorageService } from '../../src/services/StorageService';
-import { Calculation, COMPOUNDING_OPTIONS, CURRENCY } from '../../src/types/Calculation';
+import { Calculation, COMPOUNDING_OPTIONS } from '../../src/types/Calculation';
 
 type CalculatorType = 'simple' | 'compound';
 
@@ -34,8 +32,8 @@ export default function CalculatorScreen() {
   const [calculatorType, setCalculatorType] = useState<CalculatorType>('simple');
   const [principal, setPrincipal] = useState('');
   const [rate, setRate] = useState('');
-  const [givenDate, setGivenDate] = useState(new Date());
-  const [returnDate, setReturnDate] = useState(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)); // 1 year from now
+  const [years, setYears] = useState('');
+  const [months, setMonths] = useState('');
   const [compoundingFrequency, setCompoundingFrequency] = useState(1);
   const [result, setResult] = useState<{
     principal: number;
@@ -62,13 +60,27 @@ export default function CalculatorScreen() {
       newErrors.rate = rateValidation.error!;
     }
 
-    const dateValidation = CalculationService.validateDateRange(givenDate, returnDate);
-    if (!dateValidation.isValid) {
-      newErrors.dates = dateValidation.error!;
+    const yearsValidation = CalculationService.validateInput(years);
+    if (!yearsValidation.isValid) {
+      newErrors.years = yearsValidation.error!;
+    }
+
+    // Months is optional, but if provided should be valid
+    if (months && months.trim() !== '') {
+      const monthsNum = parseFloat(months);
+      if (isNaN(monthsNum) || monthsNum < 0 || monthsNum >= 12) {
+        newErrors.months = 'Months should be between 0-11';
+      }
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
+  };
+
+  const calculateTimePeriod = () => {
+    const y = parseFloat(years) || 0;
+    const m = parseFloat(months) || 0;
+    return y + (m / 12);
   };
 
   const calculateInterest = () => {
@@ -77,24 +89,24 @@ export default function CalculatorScreen() {
     try {
       const p = parseFloat(principal);
       const r = parseFloat(rate);
-      const timePeriod = CalculationService.calculateTimePeriod(givenDate, returnDate);
+      const timePeriodYears = calculateTimePeriod();
 
       if (calculatorType === 'simple') {
-        const result = CalculationService.calculateSimpleInterest(p, r, timePeriod.years);
+        const result = CalculationService.calculateSimpleInterest(p, r, timePeriodYears);
         setResult({
           ...result,
-          timePeriodYears: timePeriod.years
+          timePeriodYears
         });
       } else {
         const result = CalculationService.calculateCompoundInterest(
           p,
           r,
-          timePeriod.years,
+          timePeriodYears,
           compoundingFrequency
         );
         setResult({
           ...result,
-          timePeriodYears: timePeriod.years
+          timePeriodYears
         });
       }
     } catch (error: any) {
@@ -112,8 +124,8 @@ export default function CalculatorScreen() {
         type: calculatorType,
         principal: parseFloat(principal),
         rate: parseFloat(rate),
-        givenDate,
-        returnDate,
+        givenDate: new Date(), // Current date as placeholder
+        returnDate: new Date(Date.now() + result.timePeriodYears * 365 * 24 * 60 * 60 * 1000),
         timePeriodYears: result.timePeriodYears,
         compoundingFrequency: calculatorType === 'compound' ? compoundingFrequency : undefined,
         totalInterest: result.totalInterest,
@@ -134,8 +146,8 @@ export default function CalculatorScreen() {
   const clearFields = () => {
     setPrincipal('');
     setRate('');
-    setGivenDate(new Date());
-    setReturnDate(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000));
+    setYears('');
+    setMonths('');
     setResult(null);
     setErrors({});
   };
@@ -143,11 +155,6 @@ export default function CalculatorScreen() {
   const getSelectedCompoundingLabel = () => {
     const option = COMPOUNDING_OPTIONS.find(opt => opt.value === compoundingFrequency);
     return option ? option.label : 'Custom';
-  };
-
-  const calculateTimePeriodDisplay = () => {
-    const timePeriod = CalculationService.calculateTimePeriod(givenDate, returnDate);
-    return `${timePeriod.years.toFixed(2)} years (${timePeriod.days} days)`;
   };
 
   return (
@@ -176,91 +183,79 @@ export default function CalculatorScreen() {
         >
           <View style={styles.content}>
             {/* Calculator Type Selector */}
-            <Card style={styles.selectorCard} elevation={4}>
-              <Card.Content>
-                <Text variant="titleMedium" style={[styles.cardTitle, { color: theme.colors.primary }]}>
-                  📊 Select Interest Type
-                </Text>
-                <SegmentedButtons
-                  value={calculatorType}
-                  onValueChange={(value) => {
-                    setCalculatorType(value as CalculatorType);
-                    clearFields();
-                  }}
-                  buttons={[
-                    { value: 'simple', label: '📈 Simple Interest' },
-                    { value: 'compound', label: '🚀 Compound Interest' },
-                  ]}
-                  style={styles.segmentedButtons}
-                />
-              </Card.Content>
-            </Card>
-
-            {/* Currency Display */}
-            <Card style={styles.currencyCard} elevation={2}>
-              <Card.Content style={styles.currencyContent}>
-                <Text variant="titleMedium" style={{ color: theme.colors.primary }}>
-                  💱 Currency: {CURRENCY.symbol} {CURRENCY.name}
-                </Text>
-              </Card.Content>
-            </Card>
+            <SegmentedButtons
+              value={calculatorType}
+              onValueChange={(value) => {
+                setCalculatorType(value as CalculatorType);
+                clearFields();
+              }}
+              buttons={[
+                { value: 'simple', label: '📈 Simple Interest' },
+                { value: 'compound', label: '🚀 Compound Interest' },
+              ]}
+              style={styles.segmentedButtons}
+            />
 
             {/* Input Fields */}
-            <Card style={styles.inputCard} elevation={4}>
-              <Card.Content>
-                <Text variant="titleMedium" style={[styles.cardTitle, { color: theme.colors.primary }]}>
-                  💰 Investment Details
+            <View style={styles.inputSection}>
+              <InputField
+                label="💵 Principal Amount (₹)"
+                value={principal}
+                onChangeText={setPrincipal}
+                error={errors.principal}
+                placeholder="Enter principal amount"
+              />
+
+              <InputField
+                label="📊 Interest Rate (% per annum)"
+                value={rate}
+                onChangeText={setRate}
+                error={errors.rate}
+                placeholder="Enter interest rate"
+              />
+
+              {/* Time Period Section */}
+              <View style={styles.timePeriodSection}>
+                <Text variant="bodyMedium" style={[styles.sectionLabel, { color: theme.colors.onSurface }]}>
+                  ⏱️ Time Period
                 </Text>
                 
-                <InputField
-                  label="💵 Principal Amount (₹)"
-                  value={principal}
-                  onChangeText={setPrincipal}
-                  error={errors.principal}
-                  placeholder="Enter principal amount"
-                />
+                <View style={styles.timeInputRow}>
+                  <View style={styles.timeInputHalf}>
+                    <InputField
+                      label="Years"
+                      value={years}
+                      onChangeText={setYears}
+                      error={errors.years}
+                      placeholder="Years"
+                    />
+                  </View>
+                  
+                  <View style={styles.timeInputHalf}>
+                    <InputField
+                      label="Months (0-11)"
+                      value={months}
+                      onChangeText={setMonths}
+                      error={errors.months}
+                      placeholder="Months"
+                    />
+                  </View>
+                </View>
 
-                <InputField
-                  label="📊 Interest Rate (% per annum)"
-                  value={rate}
-                  onChangeText={setRate}
-                  error={errors.rate}
-                  placeholder="Enter interest rate"
-                />
+                {/* Display calculated time period */}
+                {(years || months) && (
+                  <Surface style={[styles.timePeriodDisplay, { backgroundColor: theme.colors.secondaryContainer }]} elevation={1}>
+                    <Text variant="bodyMedium" style={[styles.timePeriodValue, { color: theme.colors.onSecondaryContainer }]}>
+                      Total Period: {calculateTimePeriod().toFixed(2)} years
+                    </Text>
+                  </Surface>
+                )}
+              </View>
 
-                <DatePicker
-                  label="📅 Given Date (Investment Date)"
-                  date={givenDate}
-                  onDateChange={setGivenDate}
-                  maximumDate={returnDate}
-                  error={errors.dates}
-                />
-
-                <DatePicker
-                  label="📅 Return Date (Maturity Date)"
-                  date={returnDate}
-                  onDateChange={setReturnDate}
-                  minimumDate={givenDate}
-                  error={errors.dates}
-                />
-
-                {/* Time Period Display */}
-                <Surface style={[styles.timePeriodDisplay, { backgroundColor: theme.colors.secondaryContainer }]} elevation={1}>
-                  <Text variant="bodyMedium" style={[styles.timePeriodLabel, { color: theme.colors.onSecondaryContainer }]}>
-                    ⏱️ Investment Period
-                  </Text>
-                  <Text variant="titleMedium" style={[styles.timePeriodValue, { color: theme.colors.onSecondaryContainer }]}>
-                    {calculateTimePeriodDisplay()}
-                  </Text>
-                </Surface>
-              </Card.Content>
-            </Card>
-
-            {/* Compound Interest Options */}
-            {calculatorType === 'compound' && (
-              <Card style={styles.compoundingCard} elevation={4}>
-                <Card.Content>
-                  <Text variant="titleMedium" style={[styles.cardTitle, { color: theme.colors.primary }]}>
+              {/* Compound Interest Options */}
+              {calculatorType === 'compound' && (
+                <View style={styles.compoundingSection}>
+                  <Text variant="bodyMedium" style={[styles.sectionLabel, { color: theme.colors.onSurface }]}>
                     🔄 Compounding Frequency
                   </Text>
                   <Menu
@@ -289,39 +284,37 @@ export default function CalculatorScreen() {
                       />
                     ))}
                   </Menu>
-                </Card.Content>
-              </Card>
-            )}
+                </View>
+              )}
 
-            {/* Action Buttons */}
-            <View style={styles.buttonContainer}>
-              <Button
-                mode="contained"
-                onPress={calculateInterest}
-                style={[styles.button, styles.calculateButton]}
-                icon="calculator"
-                buttonColor={theme.colors.primary}
-              >
-                🧮 Calculate
-              </Button>
-              <Button
-                mode="outlined"
-                onPress={clearFields}
-                style={styles.button}
-                icon="eraser"
-              >
-                🗑️ Clear
-              </Button>
+              {/* Action Buttons */}
+              <View style={styles.buttonContainer}>
+                <Button
+                  mode="contained"
+                  onPress={calculateInterest}
+                  style={[styles.button, styles.calculateButton]}
+                  icon="calculator"
+                  buttonColor={theme.colors.primary}
+                >
+                  🧮 Calculate
+                </Button>
+                <Button
+                  mode="outlined"
+                  onPress={clearFields}
+                  style={styles.button}
+                  icon="eraser"
+                >
+                  🗑️ Clear
+                </Button>
+              </View>
             </View>
 
-            {/* Enhanced Result Card */}
+            {/* Simplified Result Card */}
             {result !== null && (
-              <EnhancedResultCard
+              <SimplifiedResultCard
                 type={calculatorType}
                 principal={parseFloat(principal)}
                 rate={parseFloat(rate)}
-                givenDate={givenDate}
-                returnDate={returnDate}
                 timePeriodYears={result.timePeriodYears}
                 compoundingFrequency={calculatorType === 'compound' ? compoundingFrequency : undefined}
                 totalInterest={result.totalInterest}
@@ -380,46 +373,38 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
-  selectorCard: {
-    marginBottom: 16,
-    borderRadius: 16,
-  },
-  currencyCard: {
-    marginBottom: 16,
-    borderRadius: 12,
-  },
-  currencyContent: {
-    alignItems: 'center',
-    paddingVertical: 8,
-  },
-  inputCard: {
-    marginBottom: 16,
-    borderRadius: 16,
-  },
-  compoundingCard: {
-    marginBottom: 16,
-    borderRadius: 16,
-  },
-  cardTitle: {
-    fontWeight: 'bold',
-    marginBottom: 16,
-    textAlign: 'center',
-  },
   segmentedButtons: {
-    marginTop: 8,
+    marginBottom: 24,
+  },
+  inputSection: {
+    marginBottom: 16,
+  },
+  sectionLabel: {
+    fontWeight: '600',
+    marginBottom: 12,
+    marginLeft: 4,
+  },
+  timePeriodSection: {
+    marginVertical: 16,
+  },
+  timeInputRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  timeInputHalf: {
+    flex: 1,
   },
   timePeriodDisplay: {
-    padding: 16,
-    borderRadius: 12,
-    marginVertical: 8,
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 8,
     alignItems: 'center',
   },
-  timePeriodLabel: {
-    marginBottom: 4,
-    fontWeight: '500',
-  },
   timePeriodValue: {
-    fontWeight: 'bold',
+    fontWeight: '600',
+  },
+  compoundingSection: {
+    marginVertical: 16,
   },
   compoundingButton: {
     borderRadius: 12,
