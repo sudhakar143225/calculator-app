@@ -1,16 +1,9 @@
 import React from 'react';
+import { Slot } from 'expo-router';
 import { PaperProvider, MD3LightTheme, MD3DarkTheme } from 'react-native-paper';
 import { useColorScheme } from 'react-native';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-
-import CalculatorScreen from './calculator';
-import HistoryScreen from './history';
-
-const Tab = createBottomTabNavigator();
 
 const lightTheme = {
   ...MD3LightTheme,
@@ -38,44 +31,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <PaperProvider theme={theme}>
         <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-        <NavigationContainer independent={true}>
-          <Tab.Navigator
-            screenOptions={({ route }) => ({
-              tabBarIcon: ({ focused, color, size }) => {
-                let iconName;
-
-                if (route.name === 'Calculator') {
-                  iconName = focused ? 'calculator' : 'calculator-variant';
-                } else if (route.name === 'History') {
-                  iconName = focused ? 'history' : 'history';
-                }
-
-                return <MaterialCommunityIcons name={iconName} size={size} color={color} />;
-              },
-              tabBarActiveTintColor: theme.colors.primary,
-              tabBarInactiveTintColor: theme.colors.onSurfaceVariant,
-              tabBarStyle: {
-                backgroundColor: theme.colors.surface,
-                borderTopColor: theme.colors.outline,
-              },
-              headerStyle: {
-                backgroundColor: theme.colors.surface,
-              },
-              headerTintColor: theme.colors.onSurface,
-            })}
-          >
-            <Tab.Screen 
-              name="Calculator" 
-              component={CalculatorScreen} 
-              options={{ title: 'Finance Calculator' }}
-            />
-            <Tab.Screen 
-              name="History" 
-              component={HistoryScreen} 
-              options={{ title: 'Calculation History' }}
-            />
-          </Tab.Navigator>
-        </NavigationContainer>
+        <Slot />
       </PaperProvider>
     </SafeAreaProvider>
   );
