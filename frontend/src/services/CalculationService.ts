@@ -1,46 +1,73 @@
-import { Calculation } from '../types/Calculation';
+import { Calculation, DateRange } from '../types/Calculation';
 
 export class CalculationService {
   /**
+   * Calculate time difference between two dates
+   */
+  static calculateTimePeriod(givenDate: Date, returnDate: Date): DateRange {
+    const timeDiff = returnDate.getTime() - givenDate.getTime();
+    const daysDiff = Math.ceil(timeDiff / (1000 * 3600 * 24));
+    
+    const years = daysDiff / 365.25; // More accurate with leap years
+    const months = (years * 12);
+    
+    return {
+      givenDate,
+      returnDate,
+      years: parseFloat(years.toFixed(4)),
+      months: parseFloat(months.toFixed(2)),
+      days: daysDiff
+    };
+  }
+
+  /**
    * Calculate Simple Interest
    * Formula: SI = (Principal × Rate × Time) / 100
+   * Returns: { principal, totalInterest, totalAmount }
    */
   static calculateSimpleInterest(
     principal: number,
     rate: number,
-    time: number
-  ): number {
-    if (principal <= 0 || rate <= 0 || time <= 0) {
+    timePeriodYears: number
+  ): { principal: number; totalInterest: number; totalAmount: number } {
+    if (principal <= 0 || rate <= 0 || timePeriodYears <= 0) {
       throw new Error('All values must be positive numbers');
     }
     
-    return (principal * rate * time) / 100;
+    const totalInterest = (principal * rate * timePeriodYears) / 100;
+    const totalAmount = principal + totalInterest;
+
+    return {
+      principal,
+      totalInterest,
+      totalAmount
+    };
   }
 
   /**
    * Calculate Compound Interest
    * Formula: A = P(1 + r/n)^(nt), CI = A - P
-   * Where:
-   * P = Principal amount
-   * r = Annual interest rate (decimal)
-   * n = Number of times interest is compounded per year
-   * t = Time in years
+   * Returns: { principal, totalInterest, totalAmount }
    */
   static calculateCompoundInterest(
     principal: number,
     rate: number,
-    time: number,
+    timePeriodYears: number,
     compoundingFrequency: number = 1
-  ): { interest: number; amount: number } {
-    if (principal <= 0 || rate <= 0 || time <= 0 || compoundingFrequency <= 0) {
+  ): { principal: number; totalInterest: number; totalAmount: number } {
+    if (principal <= 0 || rate <= 0 || timePeriodYears <= 0 || compoundingFrequency <= 0) {
       throw new Error('All values must be positive numbers');
     }
 
     const r = rate / 100; // Convert percentage to decimal
-    const amount = principal * Math.pow(1 + r / compoundingFrequency, compoundingFrequency * time);
-    const interest = amount - principal;
+    const totalAmount = principal * Math.pow(1 + r / compoundingFrequency, compoundingFrequency * timePeriodYears);
+    const totalInterest = totalAmount - principal;
 
-    return { interest, amount };
+    return {
+      principal,
+      totalInterest,
+      totalAmount
+    };
   }
 
   /**
@@ -51,31 +78,29 @@ export class CalculationService {
   }
 
   /**
-   * Format currency value
+   * Format INR currency value with Indian formatting
    */
-  static formatCurrency(amount: number, currencyCode: string): string {
-    return new Intl.NumberFormat('en-US', {
+  static formatINR(amount: number): string {
+    return new Intl.NumberFormat('en-IN', {
       style: 'currency',
-      currency: currencyCode,
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
+      currency: 'INR',
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
     }).format(amount);
   }
 
   /**
-   * Convert amount between currencies
+   * Format number with Indian number system (lakhs, crores)
    */
-  static convertCurrency(
-    amount: number,
-    fromCurrency: string,
-    toCurrency: string,
-    exchangeRates: { [key: string]: number }
-  ): number {
-    if (fromCurrency === toCurrency) return amount;
-    
-    // Convert to USD first, then to target currency
-    const usdAmount = amount / exchangeRates[fromCurrency];
-    return usdAmount * exchangeRates[toCurrency];
+  static formatIndianNumber(amount: number): string {
+    if (amount >= 10000000) { // 1 crore
+      return `${(amount / 10000000).toFixed(2)} Cr`;
+    } else if (amount >= 100000) { // 1 lakh
+      return `${(amount / 100000).toFixed(2)} L`;
+    } else if (amount >= 1000) { // 1 thousand
+      return `${(amount / 1000).toFixed(1)} K`;
+    }
+    return amount.toFixed(0);
   }
 
   /**
@@ -96,5 +121,45 @@ export class CalculationService {
     }
 
     return { isValid: true };
+  }
+
+  /**
+   * Validate date range
+   */
+  static validateDateRange(givenDate: Date, returnDate: Date): { isValid: boolean; error?: string } {
+    if (!givenDate || !returnDate) {
+      return { isValid: false, error: 'Both dates are required' };
+    }
+
+    if (returnDate <= givenDate) {
+      return { isValid: false, error: 'Return date must be after given date' };
+    }
+
+    const timeDiff = returnDate.getTime() - givenDate.getTime();
+    const daysDiff = timeDiff / (1000 * 3600 * 24);
+    
+    if (daysDiff < 1) {
+      return { isValid: false, error: 'Minimum investment period is 1 day' };
+    }
+
+    return { isValid: true };
+  }
+
+  /**
+   * Format date for display
+   */
+  static formatDate(date: Date): string {
+    return new Intl.DateTimeFormat('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric'
+    }).format(date);
+  }
+
+  /**
+   * Calculate investment growth percentage
+   */
+  static calculateGrowthPercentage(principal: number, totalAmount: number): number {
+    return ((totalAmount - principal) / principal) * 100;
   }
 }

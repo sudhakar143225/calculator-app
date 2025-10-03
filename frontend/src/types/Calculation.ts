@@ -3,36 +3,35 @@ export interface Calculation {
   type: 'simple' | 'compound';
   principal: number;
   rate: number;
-  time: number;
+  givenDate: Date;
+  returnDate: Date;
+  timePeriodYears: number;
   compoundingFrequency?: number; // Only for compound interest
-  result: number;
-  currency: string;
+  totalInterest: number;
+  totalAmount: number;
   timestamp: Date;
 }
 
-export interface CurrencyRate {
-  [key: string]: number;
+export interface DateRange {
+  givenDate: Date;
+  returnDate: Date;
+  years: number;
+  months: number;
+  days: number;
 }
 
-export const CURRENCIES = [
-  { code: 'USD', symbol: '$', name: 'US Dollar' },
-  { code: 'EUR', symbol: '€', name: 'Euro' },
-  { code: 'GBP', symbol: '£', name: 'British Pound' },
-  { code: 'JPY', symbol: '¥', name: 'Japanese Yen' },
-  { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
-  { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
-  { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
-  { code: 'CHF', symbol: 'Fr', name: 'Swiss Franc' },
-];
-
-// Mock exchange rates (in real app, fetch from API)
-export const MOCK_EXCHANGE_RATES: CurrencyRate = {
-  USD: 1.0,
-  EUR: 0.85,
-  GBP: 0.73,
-  JPY: 110.0,
-  INR: 74.5,
-  CAD: 1.25,
-  AUD: 1.35,
-  CHF: 0.92,
+// Only INR currency as requested
+export const CURRENCY = {
+  code: 'INR',
+  symbol: '₹',
+  name: 'Indian Rupee'
 };
+
+// Enhanced compounding frequencies with better descriptions
+export const COMPOUNDING_OPTIONS = [
+  { label: 'Annually (Yearly)', value: 1, description: 'Interest compounded once per year' },
+  { label: 'Semi-Annually', value: 2, description: 'Interest compounded twice per year' },
+  { label: 'Quarterly', value: 4, description: 'Interest compounded 4 times per year' },
+  { label: 'Monthly', value: 12, description: 'Interest compounded 12 times per year' },
+  { label: 'Daily', value: 365, description: 'Interest compounded daily' },
+];

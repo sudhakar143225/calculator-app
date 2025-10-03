@@ -1,69 +1,33 @@
-import React, { useState, useEffect } from 'react';
+// This component is no longer needed since we're using INR only
+// Keeping it for potential future use
+import React from 'react';
 import { View, StyleSheet } from 'react-native';
-import { Menu, Button, useTheme } from 'react-native-paper';
-import { CURRENCIES } from '../types/Calculation';
-import { StorageService } from '../services/StorageService';
+import { Surface, Text, useTheme } from 'react-native-paper';
+import { CURRENCY } from '../types/Calculation';
 
-interface CurrencySelectorProps {
-  selectedCurrency: string;
-  onCurrencyChange: (currency: string) => void;
-}
-
-export const CurrencySelector: React.FC<CurrencySelectorProps> = ({
-  selectedCurrency,
-  onCurrencyChange,
-}) => {
-  const [visible, setVisible] = useState(false);
+export const CurrencyDisplay: React.FC = () => {
   const theme = useTheme();
 
-  const openMenu = () => setVisible(true);
-  const closeMenu = () => setVisible(false);
-
-  const handleCurrencySelect = async (currencyCode: string) => {
-    onCurrencyChange(currencyCode);
-    await StorageService.setSelectedCurrency(currencyCode);
-    closeMenu();
-  };
-
-  const selectedCurrencyInfo = CURRENCIES.find(c => c.code === selectedCurrency);
-
   return (
-    <View style={styles.container}>
-      <Menu
-        visible={visible}
-        onDismiss={closeMenu}
-        anchor={
-          <Button
-            mode="outlined"
-            onPress={openMenu}
-            icon="chevron-down"
-            contentStyle={styles.buttonContent}
-            style={[styles.button, { borderColor: theme.colors.outline }]}
-          >
-            {selectedCurrencyInfo?.symbol} {selectedCurrencyInfo?.code}
-          </Button>
-        }
-      >
-        {CURRENCIES.map((currency) => (
-          <Menu.Item
-            key={currency.code}
-            onPress={() => handleCurrencySelect(currency.code)}
-            title={`${currency.symbol} ${currency.code} - ${currency.name}`}
-          />
-        ))}
-      </Menu>
-    </View>
+    <Surface style={[styles.container, { backgroundColor: theme.colors.primaryContainer }]} elevation={2}>
+      <Text variant="titleMedium" style={[styles.text, { color: theme.colors.onPrimaryContainer }]}>
+        💱 Currency: {CURRENCY.symbol} {CURRENCY.name}
+      </Text>
+    </Surface>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     marginVertical: 8,
+    padding: 16,
+    borderRadius: 12,
+    alignItems: 'center',
   },
-  button: {
-    borderRadius: 8,
-  },
-  buttonContent: {
-    flexDirection: 'row-reverse',
+  text: {
+    fontWeight: '600',
   },
 });
+
+// For backwards compatibility
+export const CurrencySelector = CurrencyDisplay;

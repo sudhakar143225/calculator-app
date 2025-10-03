@@ -2,7 +2,6 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Calculation } from '../types/Calculation';
 
 const CALCULATIONS_KEY = 'finance_calculations';
-const CURRENCY_KEY = 'selected_currency';
 
 export class StorageService {
   static async saveCalculation(calculation: Calculation): Promise<void> {
@@ -24,6 +23,8 @@ export class StorageService {
         // Convert timestamp strings back to Date objects
         return calculations.map((calc: any) => ({
           ...calc,
+          givenDate: new Date(calc.givenDate),
+          returnDate: new Date(calc.returnDate),
           timestamp: new Date(calc.timestamp),
         }));
       }
@@ -66,25 +67,6 @@ export class StorageService {
     } catch (error) {
       console.error('Error clearing calculations:', error);
       throw error;
-    }
-  }
-
-  static async setSelectedCurrency(currencyCode: string): Promise<void> {
-    try {
-      await AsyncStorage.setItem(CURRENCY_KEY, currencyCode);
-    } catch (error) {
-      console.error('Error saving currency:', error);
-      throw error;
-    }
-  }
-
-  static async getSelectedCurrency(): Promise<string> {
-    try {
-      const currency = await AsyncStorage.getItem(CURRENCY_KEY);
-      return currency || 'USD';
-    } catch (error) {
-      console.error('Error getting currency:', error);
-      return 'USD';
     }
   }
 }
