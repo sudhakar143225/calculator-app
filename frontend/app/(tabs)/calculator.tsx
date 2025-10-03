@@ -17,12 +17,12 @@ import {
 } from 'react-native-paper';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { InputField } from '../src/components/InputField';
-import { ResultCard } from '../src/components/ResultCard';
-import { CurrencySelector } from '../src/components/CurrencySelector';
-import { CalculationService } from '../src/services/CalculationService';
-import { StorageService } from '../src/services/StorageService';
-import { Calculation } from '../src/types/Calculation';
+import { InputField } from '../../src/components/InputField';
+import { ResultCard } from '../../src/components/ResultCard';
+import { CurrencySelector } from '../../src/components/CurrencySelector';
+import { CalculationService } from '../../src/services/CalculationService';
+import { StorageService } from '../../src/services/StorageService';
+import { Calculation } from '../../src/types/Calculation';
 
 type CalculatorType = 'simple' | 'compound';
 
