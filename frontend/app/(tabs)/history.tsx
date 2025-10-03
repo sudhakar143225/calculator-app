@@ -22,9 +22,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 
-import { Calculation } from '../src/types/Calculation';
-import { StorageService } from '../src/services/StorageService';
-import { CalculationService } from '../src/services/CalculationService';
+import { Calculation } from '../../src/types/Calculation';
+import { StorageService } from '../../src/services/StorageService';
+import { CalculationService } from '../../src/services/CalculationService';
 
 export default function HistoryScreen() {
   const theme = useTheme();
